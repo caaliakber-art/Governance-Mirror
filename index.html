@@ -66,6 +66,7 @@
     <div class="card" style="padding:8px 6px" id="res-radar"></div>
     <div class="err" id="save-err"></div>
     <h2>Area by area</h2>
+    <div class="note" id="res-disc"></div>
     <ul class="areas" id="res-list"></ul>
     <div class="note" id="res-note"></div>
     <div class="row"><button class="btn alt" id="again">Start again</button></div>
@@ -170,7 +171,7 @@
       name: st.name, session: cfg.session, answered: n, total: order.length,
       scores: scores, answers: order.slice(0, n).map(function (q) { return q.no + ':' + (answered[q.no] || ''); }).join(' ')
     };
-    st.done = { scores: scores, n: n, saved: false }; save();
+    st.done = { scores: scores, n: n, answers: answered, saved: false }; save();
     if (!window.GM_SCRIPT_URL) { renderResults(st.done); return; }
     show('s-sending');
     send(payload).then(function () { st.done.saved = true; save(); renderResults(st.done); })
@@ -188,25 +189,48 @@
       });
   }
 
+  function pulledDown(a, answers) {
+    var n = cfg.scale.length, out = [];
+    order.forEach(function (q) {
+      var v = answers[q.no]; if (q.area !== a.code || !v) return;
+      var pts = q.reverse ? n + 1 - v : v;
+      if (pts <= Math.ceil(n * 0.4)) out.push({ q: q, v: v, pts: pts });
+    });
+    return out.sort(function (x, y) { return x.pts - y.pts; });
+  }
+
   function renderResults(done, fromStore) {
     show('s-res');
     $('res-name').textContent = st.name || 'Your mirror';
     $('res-radar').innerHTML = GM.radar(cfg, [{ scores: done.scores, cls: 'me' }], { showValues: true });
-    var h = '';
+    var n = cfg.scale.length, h = '';
     cfg.areas.forEach(function (a) {
       var v = done.scores[a.code], b = GM.band(cfg, v), bi = cfg.bands.indexOf(b);
-      var low = bi > -1 && bi <= 1;
+      var low = bi > -1 && bi <= 1, pd = pulledDown(a, done.answers || st.answers);
       h += '<li><div class="hd"><span class="nm">' + GM.esc(a.name) + (b ? '<span class="tag t' + Math.min(bi, 4) + '">' + GM.esc(b.name) + '</span>' : '') + '</span>' +
         '<span class="sc">' + (v == null ? 'n/a' : v + ' / 20') + '</span></div>' +
         '<div class="meter"><i style="width:' + (v == null ? 0 : v * 5) + '%"></i></div>' +
-        (b ? '<div class="step">' + GM.esc(b.meaning) + '</div>' : '') +
-        (low && a.oneStep ? '<div class="step"><b>One step this week:</b> ' + GM.esc(a.oneStep) + (a.whoToCall ? ' <b>Who to call:</b> ' + GM.esc(a.whoToCall) : '') + '</div>' : '') +
-        '</li>';
+        (a.means ? '<div class="means">' + GM.esc(a.means) + '</div>' : '') +
+        (b ? '<div class="step">' + GM.esc(b.meaning) + '</div>' : '');
+      if (pd.length) {
+        h += '<details class="why"' + (low ? ' open' : '') + '><summary>What pulled this down (' + pd.length + ')</summary>';
+        pd.forEach(function (x) {
+          h += '<div class="pd"><div class="q">\u201C' + GM.esc(x.q.text) + '\u201D</div>' +
+            '<div class="ans">You answered <b>' + GM.esc(cfg.scale[x.v - 1]) + '</b>, which scores ' + x.pts + ' of ' + n + '.' +
+            (x.q.reverse ? ' <span class="trap">Trap statement:</span> this describes a risky habit, so the more often it happens, the lower the score.' : '') + '</div>' +
+            (x.q.why ? '<div class="wm"><b>Why it matters:</b> ' + GM.esc(x.q.why) + '</div>' : '') + '</div>';
+        });
+        h += '</details>';
+      }
+      if (low && a.oneStep) h += '<div class="step"><b>One step this week:</b> ' + GM.esc(a.oneStep) + (a.whoToCall ? ' <b>Who to call:</b> ' + GM.esc(a.whoToCall) : '') + '</div>';
+      h += '</li>';
     });
     $('res-list').innerHTML = h;
+    $('res-disc').textContent = cfg.insightNote;
+    $('res-disc').classList.toggle('hidden', !cfg.insightNote);
     $('res-note').textContent = done.n < order.length
       ? 'You submitted after Part 1, so each area is scored from its Part 1 statements and scaled to 20.'
-      : 'Each area has ' + Math.round(order.length / cfg.areas.length) + ' statements, scored 1 to ' + cfg.scale.length + ', shown out of 20.';
+      : 'Each area has ' + Math.round(order.length / cfg.areas.length) + ' statements, scored 1 to ' + n + ', shown out of 20.';
     if (fromStore && window.GM_SCRIPT_URL && !done.saved) $('save-err').textContent = 'This result may not have reached the class view.';
   }
 

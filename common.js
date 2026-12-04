@@ -27,14 +27,14 @@
       .map(function (x) { return x.trim(); }).filter(Boolean);
     var areas = (c.areas || []).filter(function (a) { return a.code && a.name; }).map(function (a) {
       return { code: String(a.code).trim().toUpperCase(), name: String(a.name).trim(),
-        lowMeans: a.lowMeans || '', oneStep: a.oneStep || '', whoToCall: a.whoToCall || '' };
+        lowMeans: a.lowMeans || '', oneStep: a.oneStep || '', whoToCall: a.whoToCall || '', means: a.means || '' };
     });
     var codes = areas.map(function (a) { return a.code; });
     var qs = (c.questions || []).filter(function (q) {
       return q.text && String(q.text).trim() && codes.indexOf(String(q.area).trim().toUpperCase()) > -1;
     }).map(function (q, i) {
       return { no: Number(q.no) || i + 1, area: String(q.area).trim().toUpperCase(), text: String(q.text).trim(),
-        reverse: q.reverse === true || yes(q.reverse), part: Number(q.part) === 2 ? 2 : 1 };
+        reverse: q.reverse === true || yes(q.reverse), part: Number(q.part) === 2 ? 2 : 1, why: q.why ? String(q.why).trim() : '' };
     }).sort(function (a, b) { return a.part - b.part || a.no - b.no; });
     var bands = (c.bands || []).map(function (b) {
       return { from: Number(b.from), to: Number(b.to), name: String(b.name || '').trim(), meaning: b.meaning || '' };
@@ -42,7 +42,7 @@
     return {
       source: c._source,
       title: s.title || 'Governance Mirror', subtitle: s.subtitle || '', programme: s.programme || '',
-      session: String(s.session || '').trim(), intro: s.intro || '',
+      session: String(s.session || '').trim(), intro: s.intro || '', insightNote: s.insightNote || '',
       allowSubmitAfterPart1: s.allowSubmitAfterPart1 == null ? true : yes(s.allowSubmitAfterPart1),
       scale: scale, areas: areas, bands: bands, questions: qs
     };

@@ -74,3 +74,15 @@ input[type=text]:focus{outline:none;border-color:var(--teal2);box-shadow:0 0 0 3
 .note{font-size:13px;color:var(--grey);border-left:3px solid var(--orange);padding:4px 0 4px 12px;margin:18px 0}
 footer{font-size:12px;color:#8A9799;text-align:center;margin-top:36px}
 .hidden{display:none!important}
+
+/* insight */
+.means{font-size:14px;color:var(--teal);margin-top:8px}
+details.why{margin-top:10px;background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:0 14px}
+details.why summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--teal2);padding:11px 0;list-style-position:inside}
+.pd{border-top:1px solid var(--mist);padding:11px 0;font-size:14px}
+.pd .q{color:var(--ink);font-style:italic}
+.pd .ans{color:var(--grey);margin-top:5px}
+.pd .ans b{color:var(--ink);font-weight:500}
+.pd .trap{color:#9B3D0E;font-weight:500}
+.pd .wm{color:var(--grey);margin-top:5px}
+.pd .wm b{color:var(--ink);font-weight:500}

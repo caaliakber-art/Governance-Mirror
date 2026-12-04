@@ -37,6 +37,8 @@ Everything below is done in the Google Sheet. Changes show up for anyone who ope
 | Change the order | Questions tab: change the numbers in the No column. Part 1 statements always come first. |
 | Mark a statement as a trap | Questions tab: Reverse = Y. Then "Never" scores highest. |
 | Rename an area or change its advice | Areas tab. |
+| Change the "why it matters" line for a statement | Questions tab, last column. It shows under "What pulled this down" when a founder scores 1 or 2 on that statement. |
+| Change the disclaimer above the results | Settings tab, `insightNote`. |
 | Change band names, ranges or wording | Bands tab. Ranges are out of 20. |
 | Change the answer options | Settings tab, row `scale`: options lowest first, separated by commas. |
 | Stop founders submitting after Part 1 | Settings tab, `allowSubmitAfterPart1` = N. |
