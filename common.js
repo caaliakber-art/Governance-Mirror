@@ -1,0 +1,144 @@
+/* Shared helpers for the Governance Mirror pages. No content lives here:
+   statements, areas, bands and settings come from the Google Sheet (or questions.json). */
+(function () {
+  var GM = {};
+
+  // Load the content. Google Sheet first (if connected), questions.json as the fallback.
+  GM.loadConfig = function () {
+    var url = window.GM_SCRIPT_URL;
+    var local = function () {
+      return fetch('questions.json', { cache: 'no-store' }).then(function (r) { return r.json(); })
+        .then(function (c) { c._source = 'file'; return c; });
+    };
+    if (!url) return local().then(GM.normalise);
+    return fetch(url + '?action=config&t=' + Date.now())
+      .then(function (r) { return r.json(); })
+      .then(function (c) { if (!c || !c.questions || !c.questions.length) throw new Error('empty'); c._source = 'sheet'; return c; })
+      .catch(function () { return local(); })
+      .then(GM.normalise);
+  };
+
+  function yes(v) { return /^(y|yes|true|1)$/i.test(String(v == null ? '' : v).trim()); }
+
+  // Tidy whatever came in, so small typing slips in the Sheet do not break the page.
+  GM.normalise = function (c) {
+    var s = c.settings || {};
+    var scale = String(s.scale || 'Never, Rarely, Sometimes, Frequently, Always').split(',')
+      .map(function (x) { return x.trim(); }).filter(Boolean);
+    var areas = (c.areas || []).filter(function (a) { return a.code && a.name; }).map(function (a) {
+      return { code: String(a.code).trim().toUpperCase(), name: String(a.name).trim(),
+        lowMeans: a.lowMeans || '', oneStep: a.oneStep || '', whoToCall: a.whoToCall || '' };
+    });
+    var codes = areas.map(function (a) { return a.code; });
+    var qs = (c.questions || []).filter(function (q) {
+      return q.text && String(q.text).trim() && codes.indexOf(String(q.area).trim().toUpperCase()) > -1;
+    }).map(function (q, i) {
+      return { no: Number(q.no) || i + 1, area: String(q.area).trim().toUpperCase(), text: String(q.text).trim(),
+        reverse: q.reverse === true || yes(q.reverse), part: Number(q.part) === 2 ? 2 : 1 };
+    }).sort(function (a, b) { return a.part - b.part || a.no - b.no; });
+    var bands = (c.bands || []).map(function (b) {
+      return { from: Number(b.from), to: Number(b.to), name: String(b.name || '').trim(), meaning: b.meaning || '' };
+    }).filter(function (b) { return !isNaN(b.from) && b.name; }).sort(function (a, b) { return a.from - b.from; });
+    return {
+      source: c._source,
+      title: s.title || 'Governance Mirror', subtitle: s.subtitle || '', programme: s.programme || '',
+      session: String(s.session || '').trim(), intro: s.intro || '',
+      allowSubmitAfterPart1: s.allowSubmitAfterPart1 == null ? true : yes(s.allowSubmitAfterPart1),
+      scale: scale, areas: areas, bands: bands, questions: qs
+    };
+  };
+
+  // Score one area out of 20 from whatever was answered. Part 1 only doubles naturally.
+  GM.score = function (cfg, answers) {
+    var n = cfg.scale.length, out = {};
+    cfg.areas.forEach(function (a) {
+      var vals = [];
+      cfg.questions.forEach(function (q) {
+        var v = answers[q.no];
+        if (q.area === a.code && v) vals.push(q.reverse ? n + 1 - v : v);
+      });
+      if (!vals.length) { out[a.code] = null; return; }
+      var avg = vals.reduce(function (s, v) { return s + v; }, 0) / vals.length;
+      out[a.code] = Math.round(avg / n * 20);
+    });
+    return out;
+  };
+
+  GM.band = function (cfg, score) {
+    if (score == null) return null;
+    var hit = null;
+    cfg.bands.forEach(function (b) { if (score >= b.from) hit = b; });
+    return hit || cfg.bands[0] || null;
+  };
+
+  GM.esc = function (t) {
+    return String(t == null ? '' : t).replace(/[&<>"']/g, function (ch) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+    });
+  };
+
+  // Radar as inline SVG. series: [{scores:{A:12,...}, cls:'me'|'avg'|'ghost'|'compare'}]
+  GM.radar = function (cfg, series, opts) {
+    opts = opts || {};
+    var size = 400, cx = 200, cy = 200, R = 128, N = cfg.areas.length;
+    var ang = function (i) { return -Math.PI / 2 + i * 2 * Math.PI / N; };
+    var pt = function (i, v) { var r = R * Math.max(0, Math.min(20, v)) / 20; return [cx + r * Math.cos(ang(i)), cy + r * Math.sin(ang(i))]; };
+    var poly = function (v) { return cfg.areas.map(function (_, i) { return pt(i, v).join(','); }).join(' '); };
+    var h = '<svg viewBox="-75 -22 550 448" class="radar" role="img" aria-label="Governance Mirror radar">';
+    // band rings, faint fills from the outside in
+    var edges = cfg.bands.map(function (b) { return b.to; }).filter(function (x) { return x <= 20; });
+    edges.slice().reverse().forEach(function (e, k) {
+      h += '<polygon points="' + poly(e) + '" class="ring ring' + (k % 2) + '"/>';
+    });
+    cfg.areas.forEach(function (a, i) {
+      var p = pt(i, 20);
+      h += '<line x1="' + cx + '" y1="' + cy + '" x2="' + p[0] + '" y2="' + p[1] + '" class="spoke"/>';
+    });
+    edges.forEach(function (e) {
+      if (e >= 20) return;
+      var a0 = -Math.PI / 2 + Math.PI / N, r = R * e / 20 * Math.cos(Math.PI / N);
+      h += '<text x="' + (cx + r * Math.cos(a0)) + '" y="' + (cy + r * Math.sin(a0) + 3) + '" text-anchor="middle" class="tick">' + e + '</text>';
+    });
+    series.forEach(function (s) {
+      var pts = cfg.areas.map(function (a, i) { var v = s.scores[a.code]; return pt(i, v == null ? 0 : v).join(','); }).join(' ');
+      h += '<polygon points="' + pts + '" class="shape ' + s.cls + '"/>';
+      if (s.cls !== 'ghost') cfg.areas.forEach(function (a, i) {
+        var v = s.scores[a.code]; if (v == null) return; var p = pt(i, v);
+        h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (opts.big ? 4.5 : 4) + '" class="dot ' + s.cls + '"/>';
+      });
+    });
+    cfg.areas.forEach(function (a, i) {
+      var c = Math.cos(ang(i)), p = pt(i, Math.abs(c) < 0.2 ? 22.5 : 21.5);
+      var anchor = Math.abs(c) < 0.2 ? 'middle' : (c > 0 ? 'start' : 'end');
+      var main = series[0] && series[0].scores[a.code];
+      var LH = 18, lines = GM.split(a.name), s = Math.sin(ang(i));
+      var y0 = p[1] + (s < -0.5 ? -(lines.length - 1) * LH - (opts.showValues ? LH : 0) : (s > 0.5 ? 12 : 5 - (lines.length - 1) * LH / 2));
+      lines.forEach(function (ln, k) {
+        h += '<text x="' + p[0] + '" y="' + (y0 + k * LH) + '" text-anchor="' + anchor + '" class="lab">' + GM.esc(ln) + '</text>';
+      });
+      if (opts.showValues && main != null)
+        h += '<text x="' + p[0] + '" y="' + (y0 + lines.length * LH) + '" text-anchor="' + anchor + '" class="val">' + main + ' / 20</text>';
+    });
+    return h + '</svg>';
+  };
+
+  // Break a long area name into at most two balanced lines for the radar.
+  GM.split = function (name) {
+    var w = String(name).split(' ');
+    if (name.length <= 12 || w.length < 2) return [name];
+    var best = 1, diff = 1e9;
+    for (var k = 1; k < w.length; k++) {
+      var d = Math.abs(w.slice(0, k).join(' ').length - w.slice(k).join(' ').length);
+      if (d < diff) { diff = d; best = k; }
+    }
+    return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
+  };
+
+  GM.store = {
+    get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+
+  window.GM = GM;
+})();

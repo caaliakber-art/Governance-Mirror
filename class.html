@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Class Mirror</title>
+<meta name="theme-color" content="#084C61">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<style>
+  .wrap{max-width:1180px}
+  .grid{display:grid;gap:24px;grid-template-columns:1fr}
+  @media(min-width:900px){.grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:start}}
+  .big{font-size:44px;font-weight:700;color:var(--orange);line-height:1}
+  .stats{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 4px}
+  .stats div{font-size:13px;color:var(--grey);text-transform:uppercase;letter-spacing:.08em}
+  .callouts{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+  .callouts .card{padding:14px 16px}
+  .callouts .k{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);font-weight:700}
+  .callouts .v{font-size:18px;font-weight:500;color:var(--teal);margin-top:4px}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:13px;color:var(--grey);margin-top:8px;padding:0 10px 8px}
+  .legend i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;background:var(--orange)}
+  .legend i.c{background:none;border-top:3px dashed var(--teal2);height:0}
+  .legend i.g{background:rgba(8,76,97,.25);height:1px}
+  .tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:var(--grey)}
+  .tools select{font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:#fff}
+  .names{font-size:14px;color:var(--grey);columns:2;margin-top:10px}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="manipal-logo.png" alt="Manipal Academy of Higher Education">
+  <div class="prog" id="prog">MILES GRC</div>
+</div></header>
+<main class="wrap">
+  <h1><small>The room's mirror</small><span id="title">Governance Mirror</span></h1>
+  <div class="stats">
+    <div><span class="big" id="n">0</span><br>founders submitted</div>
+    <div class="tools">Session <select id="sess"></select> compare with <select id="cmp"><option value="">none</option></select></div>
+  </div>
+  <div class="grid">
+    <div>
+      <div class="card" style="padding:8px 6px" id="radar"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div>
+      <div class="callouts">
+        <div class="card"><div class="k">Room's lowest</div><div class="v" id="low">…</div></div>
+        <div class="card"><div class="k">Room's highest</div><div class="v" id="high">…</div></div>
+      </div>
+      <ul class="areas" id="list"></ul>
+      <p class="meta"><button class="link" id="toggle">Show who has submitted</button> <span id="upd"></span></p>
+      <div class="names hidden" id="names"></div>
+    </div>
+  </div>
+  <div class="err" id="err"></div>
+</main>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var qs = new URLSearchParams(location.search), cfg, session, compare = qs.get('compare') || '', all = [];
+
+  function avg(list) {
+    var out = {};
+    cfg.areas.forEach(function (a) {
+      var v = list.map(function (r) { return r.scores[a.code]; }).filter(function (x) { return typeof x === 'number' && !isNaN(x); });
+      out[a.code] = v.length ? Math.round(10 * v.reduce(function (s, x) { return s + x; }, 0) / v.length) / 10 : null;
+    });
+    return out;
+  }
+
+  function load() {
+    if (!window.GM_SCRIPT_URL) { $('err').textContent = 'Not connected to the Google Sheet yet. Add the web app URL to config.js.'; return; }
+    fetch(window.GM_SCRIPT_URL + '?action=results&session=*&t=' + Date.now()).then(function (r) { return r.json(); }).then(function (d) {
+      all = d.responses || [];
+      var ss = (d.sessions || []).slice(); if (ss.indexOf(cfg.session) < 0) ss.unshift(cfg.session);
+      fill($('sess'), ss, session, false); fill($('cmp'), ss, compare, true);
+      draw();
+      $('upd').textContent = 'Updated ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }) + ', refreshes every 10 seconds.';
+      $('err').textContent = '';
+    }).catch(function () { $('err').textContent = 'Could not reach the Google Sheet. Retrying…'; });
+  }
+  function fill(sel, list, val, blank) {
+    var h = blank ? '<option value="">none</option>' : '';
+    list.forEach(function (s) { h += '<option' + (s === val ? ' selected' : '') + '>' + GM.esc(s) + '</option>'; });
+    if (sel.innerHTML !== h) sel.innerHTML = h;
+  }
+
+  function draw() {
+    var mine = all.filter(function (r) { return r.session === session; });
+    var other = compare ? all.filter(function (r) { return r.session === compare; }) : [];
+    $('n').textContent = mine.length;
+    var a = avg(mine), series = [];
+    if (mine.length <= 60) mine.forEach(function (r) { series.push({ scores: r.scores, cls: 'ghost' }); });
+    if (other.length) series.unshift({ scores: avg(other), cls: 'compare' });
+    series.push({ scores: a, cls: 'avg' });
+    $('radar').innerHTML = mine.length ? GM.radar(cfg, series, { big: true })
+      : '<p class="lead" style="padding:60px 20px;text-align:center">Waiting for the first founder to submit.</p>';
+    $('legend').innerHTML = '<span><i></i>Class average (' + GM.esc(session) + ')</span>' +
+      (other.length ? '<span><i class="c"></i>' + GM.esc(compare) + ' average</span>' : '') +
+      (mine.length && mine.length <= 60 ? '<span><i class="g"></i>Each founder</span>' : '');
+
+    var ranked = cfg.areas.filter(function (x) { return a[x.code] != null; }).sort(function (x, y) { return a[x.code] - a[y.code]; });
+    $('low').textContent = ranked.length ? ranked[0].name : '…';
+    $('high').textContent = ranked.length ? ranked[ranked.length - 1].name : '…';
+    var oa = other.length ? avg(other) : null, h = '';
+    cfg.areas.forEach(function (x) {
+      var v = a[x.code], b = GM.band(cfg, v == null ? null : Math.round(v)), bi = cfg.bands.indexOf(b);
+      h += '<li><div class="hd"><span class="nm">' + GM.esc(x.name) + (b ? '<span class="tag t' + Math.min(bi, 4) + '">' + GM.esc(b.name) + '</span>' : '') + '</span>' +
+        '<span class="sc">' + (v == null ? 'n/a' : v.toFixed(1) + ' / 20') + (oa && oa[x.code] != null ? ' <span style="color:var(--teal2);font-weight:400">(' + oa[x.code].toFixed(1) + ')</span>' : '') + '</span></div>' +
+        '<div class="meter"><i style="width:' + (v == null ? 0 : v * 5) + '%"></i></div></li>';
+    });
+    $('list').innerHTML = h;
+    $('names').innerHTML = mine.map(function (r) { return '<div>' + GM.esc(r.name) + (r.answered < r.total ? ' (Part 1)' : '') + '</div>'; }).join('');
+  }
+
+  $('sess').onchange = function () { session = this.value; draw(); };
+  $('cmp').onchange = function () { compare = this.value; draw(); };
+  $('toggle').onclick = function () { var n = $('names'); n.classList.toggle('hidden'); this.textContent = n.classList.contains('hidden') ? 'Show who has submitted' : 'Hide names'; };
+
+  GM.loadConfig().then(function (c) {
+    cfg = c; session = qs.get('session') || cfg.session;
+    $('title').textContent = cfg.title; $('prog').textContent = cfg.programme || 'MILES GRC';
+    load(); setInterval(load, 10000);
+  });
+})();
+</script>
+</body>
+</html>

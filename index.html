@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Governance Mirror</title>
+<meta name="description" content="A governance health check for founders. MILES GRC, Manipal.">
+<meta name="theme-color" content="#084C61">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <img src="manipal-logo.png" alt="Manipal Academy of Higher Education">
+  <div class="prog" id="prog">MILES GRC</div>
+</div></header>
+
+<main class="wrap">
+  <!-- loading -->
+  <section id="s-load"><p class="lead" style="margin-top:40px">Loading the statements…</p></section>
+
+  <!-- start -->
+  <section id="s-start" class="hidden">
+    <h1><small id="kicker">Self check</small><span id="title">Governance Mirror</span></h1>
+    <p class="lead" id="subtitle"></p>
+    <div class="card">
+      <label class="f" for="name">Your name</label>
+      <input type="text" id="name" autocomplete="name" placeholder="First name and surname" maxlength="60">
+      <p class="meta" id="intro"></p>
+      <p class="meta" id="howlong"></p>
+      <button class="btn" id="go" style="margin-top:16px">Start</button>
+      <div class="err" id="start-err"></div>
+    </div>
+  </section>
+
+  <!-- one statement at a time -->
+  <section id="s-q" class="hidden">
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="count"><b id="partlab">Part 1</b><span id="countlab"></span></div>
+    <div class="stmt" id="stmt"></div>
+    <div class="opts" id="opts"></div>
+    <div class="nav">
+      <button class="link" id="back">‹ Back</button>
+      <button class="link" id="next">Next ›</button>
+    </div>
+  </section>
+
+  <!-- end of part 1 -->
+  <section id="s-break" class="hidden">
+    <h1><small>Part 1 done</small>Keep going or submit?</h1>
+    <p class="lead">You have answered the first <span id="p1n">16</span> statements. If your facilitator has asked you to stop here, submit now and your scores are worked out from Part 1. Otherwise carry on with Part 2.</p>
+    <button class="btn" id="cont">Continue to Part 2</button>
+    <div class="row"><button class="btn alt" id="submit1">Submit after Part 1</button></div>
+  </section>
+
+  <!-- review before submit -->
+  <section id="s-sending" class="hidden">
+    <p class="lead" style="margin-top:40px">Saving your answers…</p>
+  </section>
+
+  <!-- results -->
+  <section id="s-res" class="hidden">
+    <h1><small id="res-kicker">Your mirror</small><span id="res-name"></span></h1>
+    <p class="lead">The shape is your mirror. Where it pulls in is where to start.</p>
+    <div class="card" style="padding:8px 6px" id="res-radar"></div>
+    <div class="err" id="save-err"></div>
+    <h2>Area by area</h2>
+    <ul class="areas" id="res-list"></ul>
+    <div class="note" id="res-note"></div>
+    <div class="row"><button class="btn alt" id="again">Start again</button></div>
+  </section>
+
+  <footer>For discussion and self-reflection only. The scoring is indicative and is not an assessment, audit or certification of any person or business.</footer>
+</main>
+
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var cfg, key, st, order = [], p1 = [];
+
+  function show(id) {
+    ['s-load', 's-start', 's-q', 's-break', 's-sending', 's-res'].forEach(function (s) { $(s).classList.toggle('hidden', s !== id); });
+    window.scrollTo(0, 0);
+  }
+  function sig() {
+    var s = cfg.questions.map(function (q) { return q.no + q.area + q.text + q.reverse + q.part; }).join('|'), h = 0;
+    for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
+    return cfg.session + ':' + h;
+  }
+  function save() { GM.store.set(key, st); }
+
+  GM.loadConfig().then(function (c) {
+    cfg = c;
+    order = cfg.questions;
+    p1 = order.filter(function (q) { return q.part === 1; });
+    key = 'gm-state';
+    st = GM.store.get(key);
+    if (!st || st.sig !== sig()) st = { sig: sig(), name: '', answers: {}, i: 0, done: null };
+
+    document.title = cfg.title;
+    $('title').textContent = cfg.title;
+    $('subtitle').textContent = cfg.subtitle;
+    $('prog').textContent = cfg.programme || 'MILES GRC';
+    $('intro').textContent = cfg.intro;
+    var mins = Math.max(3, Math.round(order.length * 0.3));
+    $('howlong').textContent = order.length + ' statements, about ' + mins + ' minutes. Nobody else sees your individual answers.';
+    $('name').value = st.name || '';
+
+    if (st.done) return renderResults(st.done, true);
+    show('s-start');
+  }).catch(function () {
+    $('s-load').innerHTML = '<p class="lead" style="margin-top:40px">The statements could not be loaded. Check your connection and refresh the page.</p>';
+  });
+
+  $('go').onclick = function () {
+    var n = $('name').value.trim().replace(/\s+/g, ' ');
+    if (n.length < 2) { $('start-err').textContent = 'Please enter your name so your facilitator can find your result.'; return; }
+    st.name = n; save();
+    renderQ();
+  };
+
+  function renderQ() {
+    var q = order[st.i];
+    show('s-q');
+    var total = order.length;
+    $('barfill').style.width = (100 * st.i / total) + '%';
+    $('partlab').textContent = p1.length < total ? 'Part ' + q.part : 'Statement';
+    $('countlab').textContent = (st.i + 1) + ' of ' + total;
+    $('stmt').innerHTML = '<span class="no">' + String(st.i + 1).padStart(2, '0') + '</span>' + GM.esc(q.text);
+    var h = '';
+    cfg.scale.forEach(function (lab, k) {
+      h += '<button class="opt' + (st.answers[q.no] === k + 1 ? ' on' : '') + '" data-v="' + (k + 1) + '">' + GM.esc(lab) + '</button>';
+    });
+    $('opts').innerHTML = h;
+    $('back').disabled = false;
+    $('next').disabled = !st.answers[q.no];
+  }
+
+  $('opts').onclick = function (e) {
+    var b = e.target.closest('.opt'); if (!b) return;
+    var q = order[st.i];
+    st.answers[q.no] = Number(b.getAttribute('data-v')); save();
+    [].forEach.call($('opts').children, function (x) { x.classList.toggle('on', x === b); });
+    setTimeout(advance, 220);
+  };
+  $('next').onclick = function () { if (st.answers[order[st.i].no]) advance(); };
+  $('back').onclick = function () {
+    if (st.i === 0) { show('s-start'); return; }
+    st.i--; save(); renderQ();
+  };
+
+  function advance() {
+    var atPartEnd = st.i === p1.length - 1 && p1.length < order.length;
+    if (st.i === order.length - 1) return submit(order.length);
+    st.i++; save();
+    if (atPartEnd && cfg.allowSubmitAfterPart1) { $('p1n').textContent = p1.length; show('s-break'); return; }
+    renderQ();
+  }
+  $('cont').onclick = function () { renderQ(); };
+  $('submit1').onclick = function () { submit(p1.length); };
+
+  function submit(n) {
+    var answered = {};
+    order.slice(0, n).forEach(function (q) { if (st.answers[q.no]) answered[q.no] = st.answers[q.no]; });
+    var scores = GM.score(cfg, answered);
+    var payload = {
+      name: st.name, session: cfg.session, answered: n, total: order.length,
+      scores: scores, answers: order.slice(0, n).map(function (q) { return q.no + ':' + (answered[q.no] || ''); }).join(' ')
+    };
+    st.done = { scores: scores, n: n, saved: false }; save();
+    if (!window.GM_SCRIPT_URL) { renderResults(st.done); return; }
+    show('s-sending');
+    send(payload).then(function () { st.done.saved = true; save(); renderResults(st.done); })
+      .catch(function () { renderResults(st.done); $('save-err').innerHTML = 'Your result could not be sent to the class view. <button class="link" id="retry">Try again</button>'; $('retry').onclick = function () { $('save-err').textContent = 'Sending…'; send(payload).then(function () { st.done.saved = true; save(); $('save-err').textContent = 'Sent. Thank you.'; }).catch(function () { $('save-err').textContent = 'Still not sent. Check your connection and tap Try again in a moment.'; }); }; });
+  }
+
+  function send(payload) {
+    var body = JSON.stringify(payload);
+    return fetch(window.GM_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (!j || !j.ok) throw new Error('not saved'); })
+      .catch(function () {
+        // Some browsers block reading the reply. Send once more without reading it.
+        return fetch(window.GM_SCRIPT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: body });
+      });
+  }
+
+  function renderResults(done, fromStore) {
+    show('s-res');
+    $('res-name').textContent = st.name || 'Your mirror';
+    $('res-radar').innerHTML = GM.radar(cfg, [{ scores: done.scores, cls: 'me' }], { showValues: true });
+    var h = '';
+    cfg.areas.forEach(function (a) {
+      var v = done.scores[a.code], b = GM.band(cfg, v), bi = cfg.bands.indexOf(b);
+      var low = bi > -1 && bi <= 1;
+      h += '<li><div class="hd"><span class="nm">' + GM.esc(a.name) + (b ? '<span class="tag t' + Math.min(bi, 4) + '">' + GM.esc(b.name) + '</span>' : '') + '</span>' +
+        '<span class="sc">' + (v == null ? 'n/a' : v + ' / 20') + '</span></div>' +
+        '<div class="meter"><i style="width:' + (v == null ? 0 : v * 5) + '%"></i></div>' +
+        (b ? '<div class="step">' + GM.esc(b.meaning) + '</div>' : '') +
+        (low && a.oneStep ? '<div class="step"><b>One step this week:</b> ' + GM.esc(a.oneStep) + (a.whoToCall ? ' <b>Who to call:</b> ' + GM.esc(a.whoToCall) : '') + '</div>' : '') +
+        '</li>';
+    });
+    $('res-list').innerHTML = h;
+    $('res-note').textContent = done.n < order.length
+      ? 'You submitted after Part 1, so each area is scored from its Part 1 statements and scaled to 20.'
+      : 'Each area has ' + Math.round(order.length / cfg.areas.length) + ' statements, scored 1 to ' + cfg.scale.length + ', shown out of 20.';
+    if (fromStore && window.GM_SCRIPT_URL && !done.saved) $('save-err').textContent = 'This result may not have reached the class view.';
+  }
+
+  $('again').onclick = function () {
+    st = { sig: sig(), name: st.name, answers: {}, i: 0, done: null }; save();
+    show('s-start');
+  };
+})();
+</script>
+</body>
+</html>
