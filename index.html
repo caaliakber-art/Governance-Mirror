@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#084C61">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -79,8 +79,8 @@
   <footer>For discussion and self-reflection only. The scoring is indicative and is not an assessment, audit or certification of any person or business.</footer>
 </main>
 
-<script src="config.js?v=4"></script>
-<script src="common.js?v=4"></script>
+<script src="config.js?v=5"></script>
+<script src="common.js?v=5"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -151,21 +151,27 @@
   function refreshNext(q) {
     var ok = ready(q) && !!st.answers[q.no];
     $('next').disabled = !ok;
-    $('hint').textContent = !ready(q) ? 'Take a moment to think about how you really work. Next unlocks when the timer ends.' : (st.answers[q.no] ? '' : 'Choose an answer to continue.');
+    $('hint').textContent = !ready(q) ? 'Take a moment to think about how you really work. Next unlocks in a few seconds.' : (st.answers[q.no] ? '' : 'Choose an answer to continue.');
   }
   function startTimer(q) {
     clearInterval(tick); st.ready = st.ready || {};
     var t = $('timer');
     if (ready(q)) { t.classList.add('hidden'); refreshNext(q); return; }
-    var total = cfg.minSeconds, left = total, C = 2 * Math.PI * 15;
+    var total = Math.max(cfg.maxSeconds, cfg.minSeconds), left = total, C = 2 * Math.PI * 15;
     t.classList.remove('hidden');
     var draw = function () { $('tsec').textContent = left; $('tr').style.strokeDasharray = C; $('tr').style.strokeDashoffset = C * (1 - left / total); };
     draw(); refreshNext(q);
     tick = setInterval(function () {
       left--; draw();
-      if (left <= 0) { clearInterval(tick); st.ready[q.no] = true; t.classList.add('hidden'); refreshNext(q); }
+      if (total - left >= cfg.minSeconds && !st.ready[q.no]) { st.ready[q.no] = true; refreshNext(q); }
+      if (left <= 0) {
+        clearInterval(tick); t.classList.add('hidden');
+        if (st.answers[q.no]) advance();
+        else $('hint').textContent = 'Time is up. Pick the answer closest to how you work today.';
+      }
     }, 1000);
   }
+
 
   $('opts').onclick = function (e) {
     var b = e.target.closest('.opt'); if (!b) return;
@@ -183,6 +189,7 @@
   };
 
   function advance() {
+    clearInterval(tick); $('timer').classList.add('hidden');
     var atPartEnd = st.i === p1.length - 1 && p1.length < order.length;
     if (st.i === order.length - 1) return submit(order.length);
     st.i++; save();
