@@ -86,3 +86,13 @@ details.why summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--te
 .pd .trap{color:#9B3D0E;font-weight:500}
 .pd .wm{color:var(--grey);margin-top:5px}
 .pd .wm b{color:var(--ink);font-weight:500}
+.note.shot{color:var(--ink);font-size:15px;background:#FDF1EA;border-radius:0 8px 8px 0;padding:10px 12px}
+.note.shot b{color:#9B3D0E}
+.nav{gap:12px}
+.nextbtn{width:auto;padding:11px 22px;font-size:16px;margin-left:auto}
+.timer{position:relative;width:40px;height:40px;flex:none}
+.timer svg{width:40px;height:40px;transform:rotate(-90deg)}
+.timer .tr-bg{fill:none;stroke:var(--mist);stroke-width:3.5}
+.timer .tr-fg{fill:none;stroke:var(--orange);stroke-width:3.5;stroke-linecap:round;transition:stroke-dashoffset 1s linear}
+.timer b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--teal)}
+.hint{min-height:1.4em;margin-top:10px}

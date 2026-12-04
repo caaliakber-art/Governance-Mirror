@@ -40,9 +40,11 @@
     <div class="count"><b id="partlab">Part 1</b><span id="countlab"></span></div>
     <div class="stmt" id="stmt"></div>
     <div class="opts" id="opts"></div>
+    <p class="meta hint" id="hint"></p>
     <div class="nav">
       <button class="link" id="back">‹ Back</button>
-      <button class="link" id="next">Next ›</button>
+      <span class="timer hidden" id="timer"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="tr-bg"/><circle cx="18" cy="18" r="15" class="tr-fg" id="tr"/></svg><b id="tsec"></b></span>
+      <button class="btn nextbtn" id="next">Next ›</button>
     </div>
   </section>
 
@@ -63,6 +65,7 @@
   <section id="s-res" class="hidden">
     <h1><small id="res-kicker">Your mirror</small><span id="res-name"></span></h1>
     <p class="lead">The shape is your mirror. Where it pulls in is where to start.</p>
+    <div class="note shot"><b>Take a screenshot of your radar now</b> and share it when your facilitator asks. Nothing is saved once you close this page.</div>
     <div class="card" style="padding:8px 6px" id="res-radar"></div>
     <div class="err" id="save-err"></div>
     <h2>Area by area</h2>
@@ -91,26 +94,26 @@
     for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0;
     return cfg.session + ':' + h;
   }
-  function save() { GM.store.set(key, st); }
+  function save() {}
 
   GM.loadConfig().then(function (c) {
     cfg = c;
     order = cfg.questions;
     p1 = order.filter(function (q) { return q.part === 1; });
     key = 'gm-state';
-    st = GM.store.get(key);
-    if (!st || st.sig !== sig()) st = { sig: sig(), name: '', answers: {}, i: 0, done: null };
+    // Always start fresh, so a shared phone or laptop never shows the previous person's answers or result.
+    GM.store.del(key);
+    st = { sig: sig(), name: '', answers: {}, i: 0, done: null };
 
     document.title = cfg.title;
     $('title').textContent = cfg.title;
     $('subtitle').textContent = cfg.subtitle;
     $('prog').textContent = cfg.programme || 'MILES GRC';
     $('intro').textContent = cfg.intro;
-    var mins = Math.max(3, Math.round(order.length * 0.3));
-    $('howlong').textContent = order.length + ' statements, about ' + mins + ' minutes. Nobody else sees your individual answers.';
+    var mins = Math.max(3, Math.round(order.length * Math.max(cfg.minSeconds, 15) / 60));
+    $('howlong').textContent = order.length + ' statements, about ' + mins + ' minutes. Your answers stay on your phone; nothing is sent anywhere.';
     $('name').value = st.name || '';
 
-    if (st.done) return renderResults(st.done, true);
     show('s-start');
   }).catch(function () {
     $('s-load').innerHTML = '<p class="lead" style="margin-top:40px">The statements could not be loaded. Check your connection and refresh the page.</p>';
@@ -137,7 +140,30 @@
     });
     $('opts').innerHTML = h;
     $('back').disabled = false;
-    $('next').disabled = !st.answers[q.no];
+    startTimer(q);
+  }
+
+  // Minimum reading time per statement, so founders reflect instead of tapping through.
+  var tick = null;
+  if (!st) st = {};
+  function ready(q) { return !cfg.minSeconds || (st.ready && st.ready[q.no]); }
+  function refreshNext(q) {
+    var ok = ready(q) && !!st.answers[q.no];
+    $('next').disabled = !ok;
+    $('hint').textContent = !ready(q) ? 'Take a moment to think about how you really work. Next unlocks when the timer ends.' : (st.answers[q.no] ? '' : 'Choose an answer to continue.');
+  }
+  function startTimer(q) {
+    clearInterval(tick); st.ready = st.ready || {};
+    var t = $('timer');
+    if (ready(q)) { t.classList.add('hidden'); refreshNext(q); return; }
+    var total = cfg.minSeconds, left = total, C = 2 * Math.PI * 15;
+    t.classList.remove('hidden');
+    var draw = function () { $('tsec').textContent = left; $('tr').style.strokeDasharray = C; $('tr').style.strokeDashoffset = C * (1 - left / total); };
+    draw(); refreshNext(q);
+    tick = setInterval(function () {
+      left--; draw();
+      if (left <= 0) { clearInterval(tick); st.ready[q.no] = true; t.classList.add('hidden'); refreshNext(q); }
+    }, 1000);
   }
 
   $('opts').onclick = function (e) {
@@ -145,10 +171,12 @@
     var q = order[st.i];
     st.answers[q.no] = Number(b.getAttribute('data-v')); save();
     [].forEach.call($('opts').children, function (x) { x.classList.toggle('on', x === b); });
-    setTimeout(advance, 220);
+    refreshNext(q);
+    if (ready(q)) setTimeout(advance, 220);
   };
-  $('next').onclick = function () { if (st.answers[order[st.i].no]) advance(); };
+  $('next').onclick = function () { var q = order[st.i]; if (st.answers[q.no] && ready(q)) advance(); };
   $('back').onclick = function () {
+    clearInterval(tick);
     if (st.i === 0) { show('s-start'); return; }
     st.i--; save(); renderQ();
   };
@@ -235,7 +263,7 @@
   }
 
   $('again').onclick = function () {
-    st = { sig: sig(), name: st.name, answers: {}, i: 0, done: null }; save();
+    st = { sig: sig(), name: '', answers: {}, i: 0, done: null }; $('name').value = '';
     show('s-start');
   };
 })();

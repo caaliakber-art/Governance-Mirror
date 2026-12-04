@@ -43,6 +43,7 @@
       source: c._source,
       title: s.title || 'Governance Mirror', subtitle: s.subtitle || '', programme: s.programme || '',
       session: String(s.session || '').trim(), intro: s.intro || '', insightNote: s.insightNote || '',
+      minSeconds: Math.max(0, Number(s.minSecondsPerStatement) || 0),
       allowSubmitAfterPart1: s.allowSubmitAfterPart1 == null ? true : yes(s.allowSubmitAfterPart1),
       scale: scale, areas: areas, bands: bands, questions: qs
     };
