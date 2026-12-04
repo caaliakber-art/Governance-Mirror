@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#084C61">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -44,7 +44,7 @@
     <div class="nav">
       <button class="link" id="back">‹ Back</button>
       <span class="timer hidden" id="timer"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="tr-bg"/><circle cx="18" cy="18" r="15" class="tr-fg" id="tr"/></svg><b id="tsec"></b></span>
-      <button class="btn nextbtn" id="next">Next ›</button>
+      <button class="btn nextbtn" id="next"><span class="fill" id="fill"></span><span class="lbl">Next ›</span></button>
     </div>
   </section>
 
@@ -79,8 +79,8 @@
   <footer><a href="class.html" style="color:inherit">Facilitator view</a><br><br>For discussion and self-reflection only. The scoring is indicative and is not an assessment, audit or certification of any person or business.</footer>
 </main>
 
-<script src="config.js?v=8"></script>
-<script src="common.js?v=8"></script>
+<script src="config.js?v=10"></script>
+<script src="common.js?v=10"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -156,11 +156,13 @@
   function startTimer(q) {
     clearInterval(tick); st.ready = st.ready || {};
     var t = $('timer');
-    if (ready(q)) { t.classList.add('hidden'); refreshNext(q); return; }
+    if (ready(q)) { t.classList.add('hidden'); $('fill').style.transition = 'none'; $('fill').style.width = '0%'; refreshNext(q); return; }
     // The ring counts down only the minimum wait. After that Next unlocks;
     // at the maximum the page moves on by itself if an answer is picked.
     var min = cfg.minSeconds, max = Math.max(cfg.maxSeconds, min), el = 0, C = 2 * Math.PI * 15;
     t.classList.remove('hidden');
+    var f = $('fill'); f.style.transition = 'none'; f.style.width = '0%'; void f.offsetWidth;
+    f.style.transition = 'width ' + min + 's linear'; f.style.width = '100%';
     var draw = function () { var left = min - el; $('tsec').textContent = left; $('tr').style.strokeDasharray = C; $('tr').style.strokeDashoffset = C * (1 - left / min); };
     draw(); refreshNext(q);
     tick = setInterval(function () {

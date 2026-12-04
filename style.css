@@ -97,3 +97,10 @@ details.why summary{cursor:pointer;font-size:14px;font-weight:500;color:var(--te
 .timer b{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:var(--teal)}
 .hint{min-height:1.4em;margin-top:10px}
 .nextbtn:not([disabled]){background:var(--orange)}
+.nextbtn{position:relative;overflow:hidden}
+.nextbtn .fill{position:absolute;left:0;top:0;bottom:0;width:0;background:rgba(237,129,70,.55)}
+.nextbtn .lbl{position:relative}
+.nextbtn:not([disabled]) .fill{width:0!important;transition:none!important}
+.radar .shape.ghost{fill:none;stroke:#177E89;stroke-width:1.2;stroke-opacity:var(--go,.35)}
+.nextbtn[disabled]{opacity:1;background:#C9D4D6}
+.nextbtn .fill{background:var(--orange)}

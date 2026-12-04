@@ -103,7 +103,7 @@
     });
     series.forEach(function (s) {
       var pts = cfg.areas.map(function (a, i) { var v = s.scores[a.code]; return pt(i, v == null ? 0 : v).join(','); }).join(' ');
-      h += '<polygon points="' + pts + '" class="shape ' + s.cls + '"/>';
+      h += '<polygon points="' + pts + '" class="shape ' + s.cls + '"' + (s.op ? ' style="stroke-opacity:' + s.op + '"' : '') + '/>';
       if (s.cls !== 'ghost') cfg.areas.forEach(function (a, i) {
         var v = s.scores[a.code]; if (v == null) return; var p = pt(i, v);
         h += '<circle cx="' + p[0] + '" cy="' + p[1] + '" r="' + (opts.big ? 4.5 : 4) + '" class="dot ' + s.cls + '"/>';
@@ -112,7 +112,7 @@
     cfg.areas.forEach(function (a, i) {
       var c = Math.cos(ang(i)), p = pt(i, Math.abs(c) < 0.2 ? 22.5 : 21.5);
       var anchor = Math.abs(c) < 0.2 ? 'middle' : (c > 0 ? 'start' : 'end');
-      var main = series[0] && series[0].scores[a.code];
+      var lead = series.filter(function (x) { return x.cls === 'avg' || x.cls === 'me'; })[0] || series[0], main = lead && lead.scores[a.code];
       var LH = 18, lines = GM.split(a.name), s = Math.sin(ang(i));
       var y0 = p[1] + (s < -0.5 ? -(lines.length - 1) * LH - (opts.showValues ? LH : 0) : (s > 0.5 ? 12 : 5 - (lines.length - 1) * LH / 2));
       lines.forEach(function (ln, k) {
@@ -140,7 +140,7 @@
   var RADAR_CSS = '.ring{stroke:#D5DEE0;stroke-width:1}.ring0{fill:#fff}.ring1{fill:#EEF3F4}.spoke{stroke:#D5DEE0}' +
     '.tick{font:11px Arial;fill:#8A9799}.lab{font:500 16px Arial;fill:#084C61}.val{font:700 16px Arial;fill:#ED8146}' +
     '.shape{stroke-width:2.5;stroke-linejoin:round}.shape.me,.shape.avg{fill:rgba(237,129,70,.22);stroke:#ED8146}' +
-    '.shape.compare{fill:rgba(23,126,137,.12);stroke:#177E89;stroke-dasharray:6 4}.shape.ghost{fill:none;stroke:rgba(8,76,97,.13);stroke-width:1}' +
+    '.shape.compare{fill:rgba(23,126,137,.12);stroke:#177E89;stroke-dasharray:6 4}.shape.ghost{fill:none;stroke:#177E89;stroke-width:1.2;stroke-opacity:.35}' +
     '.dot.me,.dot.avg{fill:#ED8146}.dot.compare{fill:#177E89}';
 
   // Turn an SVG string into a PNG blob, optionally stamping the Manipal logo at [x, y, h].
@@ -169,6 +169,7 @@
 
   // A 16:9 slide in the MILES GRC deck style: white, Manipal logo, teal eyebrow, navy title.
   GM.classSlide = function (cfg, series, avg, count, session, compareLabel) {
+    var ghostNote = series.some(function (x) { return x.cls === 'ghost'; });
     var W = 1920, H = 1080, M = 110;
     var radar = GM.radar(cfg, series, { showValues: true }).replace('<svg ', '<svg x="40" y="250" width="1000" height="815" ');
     var o = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><style>' + RADAR_CSS + '</style>' +
@@ -193,7 +194,7 @@
         '<rect x="' + X + '" y="' + (y + 12) + '" width="' + (v == null ? 0 : 730 * v / 20) + '" height="8" rx="4" fill="#177E89"/>';
       y += 58;
     });
-    o += '<text x="' + M + '" y="' + (H - 40) + '" style="font:20px Arial;fill:#595959">' + count + ' founders · average score out of 20' +
+    o += '<text x="' + M + '" y="' + (H - 40) + '" style="font:20px Arial;fill:#595959">' + count + ' founders · orange: class average out of 20' + (ghostNote ? ' · thin lines: each founder' : '') +
       (compareLabel ? ' · dashed line: ' + GM.esc(compareLabel) : '') + '</text></svg>';
     return GM.svgToPng(o, W, H, [M, 60, 90]);
   };
@@ -203,7 +204,7 @@
     var css = '.ring{stroke:#D5DEE0;stroke-width:1}.ring0{fill:#fff}.ring1{fill:#EEF3F4}.spoke{stroke:#D5DEE0}' +
       '.tick{font:11px Arial;fill:#8A9799}.lab{font:500 16px Arial;fill:#084C61}.val{font:700 16px Arial;fill:#ED8146}' +
       '.shape{stroke-width:2.5;stroke-linejoin:round}.shape.me,.shape.avg{fill:rgba(237,129,70,.22);stroke:#ED8146}' +
-      '.shape.compare{fill:rgba(23,126,137,.12);stroke:#177E89;stroke-dasharray:6 4}.shape.ghost{fill:none;stroke:rgba(8,76,97,.13);stroke-width:1}' +
+      '.shape.compare{fill:rgba(23,126,137,.12);stroke:#177E89;stroke-dasharray:6 4}.shape.ghost{fill:none;stroke:#177E89;stroke-width:1.2;stroke-opacity:.35}' +
       '.dot.me,.dot.avg{fill:#ED8146}.dot.compare{fill:#177E89}';
     var radar = GM.radar(cfg, series, { showValues: true }).replace('<svg ', '<svg x="40" y="190" width="1000" height="815" ');
     var o = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><style>' + css + '</style>' +
