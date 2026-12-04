@@ -65,7 +65,7 @@
   <section id="s-res" class="hidden">
     <h1><small id="res-kicker">Your mirror</small><span id="res-name"></span></h1>
     <p class="lead">The shape is your mirror. Where it pulls in is where to start.</p>
-    <div class="note shot"><b>Take a screenshot of your radar now</b> and share it when your facilitator asks. Nothing is saved once you close this page.</div>
+    <div class="note shot"><b>Take a screenshot of your radar now</b> to keep it. Your area scores have gone into the class picture.</div>
     <div class="card" style="padding:8px 6px" id="res-radar"></div>
     <div class="err" id="save-err"></div>
     <h2>Area by area</h2>
@@ -111,7 +111,7 @@
     $('prog').textContent = cfg.programme || 'MILES GRC';
     $('intro').textContent = cfg.intro;
     var mins = Math.max(3, Math.round(order.length * Math.max(cfg.minSeconds, 15) / 60));
-    $('howlong').textContent = order.length + ' statements, about ' + mins + ' minutes. Your answers stay on your phone; nothing is sent anywhere.';
+    $('howlong').textContent = order.length + ' statements, about ' + mins + ' minutes. Only your name and area scores go to your facilitator, for the class picture.';
     $('name').value = st.name || '';
 
     show('s-start');
