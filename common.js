@@ -42,7 +42,7 @@
     return {
       source: c._source,
       title: s.title || 'Governance Mirror', subtitle: s.subtitle || '', programme: s.programme || '',
-      session: String(s.session || '').trim(), intro: s.intro || '', insightNote: s.insightNote || '',
+      session: String(s.session || '').trim(), intro: s.intro || '', insightNote: s.insightNote || '', adminPin: String(s.adminPin || 'GRC2026').trim(),
       minSeconds: s.minSecondsPerStatement === undefined || s.minSecondsPerStatement === '' ? 8 : Math.max(0, Number(s.minSecondsPerStatement) || 0),
       maxSeconds: s.maxSecondsPerStatement === undefined || s.maxSecondsPerStatement === '' ? 20 : Math.max(0, Number(s.maxSecondsPerStatement) || 0),
       allowSubmitAfterPart1: s.allowSubmitAfterPart1 == null ? true : yes(s.allowSubmitAfterPart1),

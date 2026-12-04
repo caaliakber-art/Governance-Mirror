@@ -16,8 +16,8 @@ h2{font-size:19px;color:var(--teal);margin:28px 0 10px}
 p.lead{color:var(--grey);margin:0 0 18px}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:12px;padding:20px}
 label.f{display:block;font-size:13px;font-weight:500;color:var(--teal);letter-spacing:.04em;text-transform:uppercase;margin:0 0 6px}
-input[type=text]{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
-input[type=text]:focus{outline:none;border-color:var(--teal2);box-shadow:0 0 0 3px rgba(23,126,137,.15)}
+input[type=text],input[type=password]{width:100%;font:inherit;font-size:17px;padding:13px 14px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+input[type=text]:focus,input[type=password]:focus{outline:none;border-color:var(--teal2);box-shadow:0 0 0 3px rgba(23,126,137,.15)}
 .btn{display:block;width:100%;font:inherit;font-weight:500;font-size:17px;padding:14px 18px;border-radius:10px;border:0;background:var(--teal);color:#fff;cursor:pointer;text-align:center;text-decoration:none}
 .btn:active{transform:translateY(1px)}
 .btn.alt{background:#fff;color:var(--teal);border:1.5px solid var(--teal)}

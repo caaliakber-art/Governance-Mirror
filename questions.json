@@ -9,7 +9,8 @@
     "intro": "Read each statement and tap what best describes how you actually work today. There are no right or wrong answers. Still at idea stage? Answer for how you handle these things right now: a side project, freelance work, a family business you help with, or your own money.",
     "insightNote": "This is a reading of your own answers, meant to start a conversation, not a verdict. A statement may not fit your venture, or you may read it differently. If so, bring it up in class.",
     "minSecondsPerStatement": 8,
-    "maxSecondsPerStatement": 20
+    "maxSecondsPerStatement": 20,
+    "adminPin": "GRC2026"
   },
   "areas": [
     {
