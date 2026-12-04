@@ -8,7 +8,7 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 <style>
   .wrap{max-width:1180px}
   .grid{display:grid;gap:24px;grid-template-columns:1fr}
@@ -51,14 +51,15 @@
         <div class="card"><div class="k">Room's highest</div><div class="v" id="high">…</div></div>
       </div>
       <ul class="areas" id="list"></ul>
+      <button class="btn orange" id="dl" style="margin-top:16px">Download class radar</button>
       <p class="meta"><button class="link" id="toggle">Show who has submitted</button> <span id="upd"></span></p>
       <div class="names hidden" id="names"></div>
     </div>
   </div>
   <div class="err" id="err"></div>
 </main>
-<script src="config.js?v=3"></script>
-<script src="common.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="common.js?v=4"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -118,6 +119,16 @@
     $('names').innerHTML = mine.map(function (r) { return '<div>' + GM.esc(r.name) + (r.answered < r.total ? ' (Part 1)' : '') + '</div>'; }).join('');
   }
 
+  $('dl').onclick = function () {
+    var mine = all.filter(function (r) { return r.session === session; }); if (!mine.length) return;
+    var other = compare ? all.filter(function (r) { return r.session === compare; }) : [];
+    var a = avg(mine), series = [];
+    if (other.length) series.push({ scores: avg(other), cls: 'compare' });
+    series.push({ scores: a, cls: 'avg' });
+    var rows = cfg.areas.map(function (x) { return [x.name, a[x.code] == null ? 'n/a' : a[x.code].toFixed(1) + ' / 20']; });
+    GM.downloadPng(cfg, series.reverse(), 'Class Mirror: ' + session, mine.length + ' founders' + (other.length ? ', dashed line is ' + compare : '') + ' · ' + new Date().toLocaleDateString(),
+      rows, 'Class-Mirror-' + session + '.png');
+  };
   $('sess').onchange = function () { session = this.value; draw(); };
   $('cmp').onchange = function () { compare = this.value; draw(); };
   $('toggle').onclick = function () { var n = $('names'); n.classList.toggle('hidden'); this.textContent = n.classList.contains('hidden') ? 'Show who has submitted' : 'Hide names'; };

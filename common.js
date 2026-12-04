@@ -135,6 +135,39 @@
     return [w.slice(0, best).join(' '), w.slice(best).join(' ')];
   };
 
+  // Save a radar as a PNG image (works on phones and laptops, no extra libraries).
+  GM.downloadPng = function (cfg, series, title, sub, rows, filename) {
+    var W = 1080, H = 1350 + Math.max(0, rows.length - 8) * 56;
+    var css = '.ring{stroke:#D5DEE0;stroke-width:1}.ring0{fill:#fff}.ring1{fill:#EEF3F4}.spoke{stroke:#D5DEE0}' +
+      '.tick{font:11px Arial;fill:#8A9799}.lab{font:500 16px Arial;fill:#084C61}.val{font:700 16px Arial;fill:#ED8146}' +
+      '.shape{stroke-width:2.5;stroke-linejoin:round}.shape.me,.shape.avg{fill:rgba(237,129,70,.22);stroke:#ED8146}' +
+      '.shape.compare{fill:rgba(23,126,137,.12);stroke:#177E89;stroke-dasharray:6 4}.shape.ghost{fill:none;stroke:rgba(8,76,97,.13);stroke-width:1}' +
+      '.dot.me,.dot.avg{fill:#ED8146}.dot.compare{fill:#177E89}';
+    var radar = GM.radar(cfg, series, { showValues: true }).replace('<svg ', '<svg x="40" y="190" width="1000" height="815" ');
+    var o = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><style>' + css + '</style>' +
+      '<rect width="100%" height="100%" fill="#F6F8F8"/><rect width="100%" height="10" fill="#ED8146"/>' +
+      '<text x="60" y="80" style="font:700 18px Arial;letter-spacing:3px;fill:#ED8146">' + GM.esc((cfg.programme || 'MILES GRC').toUpperCase()) + '</text>' +
+      '<text x="60" y="130" style="font:700 44px Arial;fill:#084C61">' + GM.esc(title) + '</text>' +
+      '<text x="60" y="170" style="font:22px Arial;fill:#595959">' + GM.esc(sub) + '</text>' + radar;
+    var y = 1040;
+    rows.forEach(function (r) {
+      o += '<text x="60" y="' + y + '" style="font:500 24px Arial;fill:#222A2E">' + GM.esc(r[0]) + '</text>' +
+        '<text x="1020" y="' + y + '" text-anchor="end" style="font:700 24px Arial;fill:#084C61">' + GM.esc(r[1]) + '</text>';
+      y += 36;
+    });
+    o += '<text x="60" y="' + (H - 30) + '" style="font:16px Arial;fill:#8A9799">For discussion and self-reflection only. Not an assessment or certification.</text></svg>';
+    var img = new Image();
+    img.onload = function () {
+      var c = document.createElement('canvas'); c.width = W; c.height = H;
+      c.getContext('2d').drawImage(img, 0, 0);
+      c.toBlob(function (b) {
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = filename;
+        document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+      }, 'image/png');
+    };
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(o);
+  };
+
   GM.store = {
     get: function (k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
     set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },

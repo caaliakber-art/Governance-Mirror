@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#084C61">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -65,21 +65,22 @@
   <section id="s-res" class="hidden">
     <h1><small id="res-kicker">Your mirror</small><span id="res-name"></span></h1>
     <p class="lead">The shape is your mirror. Where it pulls in is where to start.</p>
-    <div class="note shot"><b>Take a screenshot of your radar now</b> to keep it. Your area scores have gone into the class picture.</div>
+    <div class="note shot"><b>Keep a copy:</b> tap Download my radar below, or take a screenshot. Your area scores have gone into the class picture.</div>
     <div class="card" style="padding:8px 6px" id="res-radar"></div>
     <div class="err" id="save-err"></div>
     <h2>Area by area</h2>
     <div class="note" id="res-disc"></div>
     <ul class="areas" id="res-list"></ul>
     <div class="note" id="res-note"></div>
+    <div class="row"><button class="btn orange" id="dl">Download my radar</button></div>
     <div class="row"><button class="btn alt" id="again">Start again</button></div>
   </section>
 
   <footer>For discussion and self-reflection only. The scoring is indicative and is not an assessment, audit or certification of any person or business.</footer>
 </main>
 
-<script src="config.js?v=3"></script>
-<script src="common.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="common.js?v=4"></script>
 <script>
 (function () {
   var $ = function (id) { return document.getElementById(id); };
@@ -262,6 +263,12 @@
     if (fromStore && window.GM_SCRIPT_URL && !done.saved) $('save-err').textContent = 'This result may not have reached the class view.';
   }
 
+  $('dl').onclick = function () {
+    var d = st.done; if (!d) return;
+    var rows = cfg.areas.map(function (a) { var v = d.scores[a.code], b = GM.band(cfg, v); return [a.name, v == null ? 'n/a' : v + ' / 20' + (b ? '  ' + b.name : '')]; });
+    GM.downloadPng(cfg, [{ scores: d.scores, cls: 'me' }], st.name || 'My Governance Mirror', cfg.title + ' · ' + new Date().toLocaleDateString(),
+      rows, 'Governance-Mirror-' + (st.name || 'me').replace(/[^A-Za-z0-9]+/g, '-') + '.png');
+  };
   $('again').onclick = function () {
     st = { sig: sig(), name: '', answers: {}, i: 0, done: null }; $('name').value = '';
     show('s-start');
