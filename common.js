@@ -137,6 +137,67 @@
   };
 
   // Save a radar as a PNG image (works on phones and laptops, no extra libraries).
+  var RADAR_CSS = '.ring{stroke:#D5DEE0;stroke-width:1}.ring0{fill:#fff}.ring1{fill:#EEF3F4}.spoke{stroke:#D5DEE0}' +
+    '.tick{font:11px Arial;fill:#8A9799}.lab{font:500 16px Arial;fill:#084C61}.val{font:700 16px Arial;fill:#ED8146}' +
+    '.shape{stroke-width:2.5;stroke-linejoin:round}.shape.me,.shape.avg{fill:rgba(237,129,70,.22);stroke:#ED8146}' +
+    '.shape.compare{fill:rgba(23,126,137,.12);stroke:#177E89;stroke-dasharray:6 4}.shape.ghost{fill:none;stroke:rgba(8,76,97,.13);stroke-width:1}' +
+    '.dot.me,.dot.avg{fill:#ED8146}.dot.compare{fill:#177E89}';
+
+  // Turn an SVG string into a PNG blob, optionally stamping the Manipal logo at [x, y, h].
+  GM.svgToPng = function (svg, W, H, logo) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () {
+        var c = document.createElement('canvas'); c.width = W; c.height = H;
+        var g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        var done = function () { c.toBlob(function (b) { b ? resolve(b) : reject(new Error('no image')); }, 'image/png'); };
+        if (!logo) return done();
+        var L = new Image();
+        L.onload = function () { g.drawImage(L, logo[0], logo[1], L.width * logo[2] / L.height, logo[2]); done(); };
+        L.onerror = done;
+        L.src = 'manipal-logo.png';
+      };
+      img.onerror = reject;
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  };
+
+  GM.saveBlob = function (blob, filename) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename;
+    document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  };
+
+  // A 16:9 slide in the MILES GRC deck style: white, Manipal logo, teal eyebrow, navy title.
+  GM.classSlide = function (cfg, series, avg, count, session, compareLabel) {
+    var W = 1920, H = 1080, M = 110;
+    var radar = GM.radar(cfg, series, { showValues: true }).replace('<svg ', '<svg x="40" y="250" width="1000" height="815" ');
+    var o = '<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '"><style>' + RADAR_CSS + '</style>' +
+      '<rect width="100%" height="100%" fill="#FFFFFF"/>' +
+      '<text x="' + M + '" y="205" style="font:500 22px Arial;letter-spacing:4px;fill:#177E89">' + GM.esc(('Governance Mirror · ' + (session || 'Class')).toUpperCase()) + '</text>' +
+      '<text x="' + M + '" y="262" style="font:700 52px Arial;fill:#084C61">The room’s mirror</text>' + radar;
+    var ranked = cfg.areas.filter(function (x) { return avg[x.code] != null; }).sort(function (x, y) { return avg[x.code] - avg[y.code]; });
+    var X = 1080, y = 330;
+    var call = function (k, v, cx) {
+      return '<rect x="' + cx + '" y="' + y + '" width="350" height="110" rx="14" fill="#FFFFFF" stroke="#D5DEE0" stroke-width="2"/>' +
+        '<text x="' + (cx + 24) + '" y="' + (y + 40) + '" style="font:700 16px Arial;letter-spacing:3px;fill:#ED8146">' + k + '</text>' +
+        '<text x="' + (cx + 24) + '" y="' + (y + 82) + '" style="font:500 26px Arial;fill:#084C61">' + GM.esc(v) + '</text>';
+    };
+    if (ranked.length) o += call('ROOM’S LOWEST', ranked[0].name, X) + call('ROOM’S HIGHEST', ranked[ranked.length - 1].name, X + 380);
+    y += 170;
+    cfg.areas.forEach(function (a) {
+      var v = avg[a.code], b = GM.band(cfg, v == null ? null : Math.round(v));
+      o += '<text x="' + X + '" y="' + y + '" style="font:500 24px Arial;fill:#222A2E">' + GM.esc(a.name) + '</text>' +
+        '<text x="' + (X + 730) + '" y="' + y + '" text-anchor="end" style="font:700 24px Arial;fill:#084C61">' + (v == null ? 'n/a' : v.toFixed(1)) +
+        '<tspan style="font:500 16px Arial;fill:#177E89">  ' + (b ? GM.esc(b.name.toUpperCase()) : '') + '</tspan></text>' +
+        '<rect x="' + X + '" y="' + (y + 12) + '" width="730" height="8" rx="4" fill="#EEF3F4"/>' +
+        '<rect x="' + X + '" y="' + (y + 12) + '" width="' + (v == null ? 0 : 730 * v / 20) + '" height="8" rx="4" fill="#177E89"/>';
+      y += 58;
+    });
+    o += '<text x="' + M + '" y="' + (H - 40) + '" style="font:20px Arial;fill:#595959">' + count + ' founders · average score out of 20' +
+      (compareLabel ? ' · dashed line: ' + GM.esc(compareLabel) : '') + '</text></svg>';
+    return GM.svgToPng(o, W, H, [M, 60, 90]);
+  };
+
   GM.downloadPng = function (cfg, series, title, sub, rows, filename) {
     var W = 1080, H = 1350 + Math.max(0, rows.length - 8) * 56;
     var css = '.ring{stroke:#D5DEE0;stroke-width:1}.ring0{fill:#fff}.ring1{fill:#EEF3F4}.spoke{stroke:#D5DEE0}' +
